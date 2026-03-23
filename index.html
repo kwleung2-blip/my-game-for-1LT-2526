@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超好玩！英語消消樂</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: manipulation;
+        }
+
+        .tile {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .tile:hover:not(.matched):not(.selected) {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .tile.selected {
+            transform: scale(1.05);
+        }
+
+        .tile.selected.type-en {
+            background-color: #3b82f6;
+            color: white;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            border-color: #2563eb;
+        }
+
+        .tile.selected.type-zh {
+            background-color: #ec4899;
+            color: white;
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.5);
+            border-color: #db2777;
+        }
+
+        .tile.matched {
+            animation: popOut 0.5s forwards;
+            pointer-events: none;
+        }
+
+        .tile.mismatch {
+            animation: shake 0.5s;
+            background-color: #ef4444;
+            color: white;
+            border-color: #dc2626;
+        }
+
+        @keyframes popOut {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; visibility: hidden; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        /* 音節底線樣式 */
+        .syllable {
+            border-bottom: 2px solid currentColor;
+            padding-bottom: 1px;
+            margin-right: 2px;
+            display: inline-block;
+            line-height: 1.1;
+        }
+
+        /* 針對不同語言給予明顯的背景色與文字顏色 */
+        .type-en { background-color: #e0f2fe; border-color: #bae6fd; color: #075985; } /* 淺藍色 */
+        .type-zh { background-color: #fce7f3; border-color: #fbcfe8; color: #831843; } /* 粉紅色 */
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-4xl w-full bg-white rounded-3xl shadow-xl p-6 md:p-8 relative overflow-hidden">
+        <!-- 裝飾背景圈圈 -->
+        <div class="absolute top-[-50px] left-[-50px] w-32 h-32 bg-blue-100 rounded-full mix-blend-multiply filter blur-xl opacity-70"></div>
+        <div class="absolute bottom-[-50px] right-[-50px] w-32 h-32 bg-pink-100 rounded-full mix-blend-multiply filter blur-xl opacity-70"></div>
+
+        <div class="text-center relative z-10 mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-2 drop-shadow-sm">✨ 英語消消樂 ✨</h1>
+            <p class="text-gray-500 text-sm md:text-base mb-4">點擊配對的「英文單字」與「中文意思」來消除方塊！</p>
+            <div class="flex justify-center items-center space-x-4">
+                <div class="bg-blue-50 text-blue-700 px-4 py-2 rounded-full font-bold shadow-inner">
+                    進度: <span id="progress-text">0 / 8</span>
+                </div>
+                <button onclick="initGame()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-full font-semibold transition-colors flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    重新開始
+                </button>
+            </div>
+        </div>
+
+        <!-- 遊戲板：左右分區 -->
+        <div class="flex flex-col md:flex-row gap-4 md:gap-6 relative z-10 w-full mx-auto">
+            <!-- 左邊：英文區 -->
+            <div class="flex-1 bg-blue-50/50 p-4 md:p-6 rounded-2xl border-2 border-blue-100 shadow-inner">
+                <h2 class="text-xl font-bold text-blue-800 mb-4 text-center">English (英文)</h2>
+                <div id="en-board" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                    <!-- 英文方塊 -->
+                </div>
+            </div>
+            
+            <!-- 右邊：中文區 -->
+            <div class="flex-1 bg-pink-50/50 p-4 md:p-6 rounded-2xl border-2 border-pink-100 shadow-inner">
+                <h2 class="text-xl font-bold text-pink-800 mb-4 text-center">Chinese (中文)</h2>
+                <div id="zh-board" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                    <!-- 中文方塊 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 過關彈窗 -->
+    <div id="win-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl p-8 text-center max-w-sm w-full mx-4 transform scale-95 transition-transform duration-300 shadow-2xl">
+            <div class="text-5xl mb-4">🏆</div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">太厲害了！</h2>
+            <p class="text-gray-600 mb-6">你成功消除了所有單字！</p>
+            <button onclick="closeModalAndRestart()" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-transform hover:scale-105 active:scale-95">
+                再來一局
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 完整的題庫 (共 8 組)，加入英文音節與詞性標籤的 HTML 格式
+        const wordPool = [
+            { id: 1, enText: 'celebrate (v.)', enDisplay: '<span class="syllable">cel</span><span class="syllable">e</span><span class="syllable">brate</span> <span class="text-sm font-normal opacity-75 ml-1">(v.)</span>', zh: '慶祝' },
+            { id: 2, enText: 'decorate (v.)', enDisplay: '<span class="syllable">dec</span><span class="syllable">o</span><span class="syllable">rate</span> <span class="text-sm font-normal opacity-75 ml-1">(v.)</span>', zh: '裝飾' },
+            { id: 3, enText: 'family gathering (n.)', enDisplay: '<span class="syllable">fam</span><span class="syllable">i</span><span class="syllable">ly</span> <span class="syllable">gath</span><span class="syllable">er</span><span class="syllable">ing</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '家庭聚會' },
+            { id: 4, enText: 'watch the fireworks (v. phr.)', enDisplay: '<span class="syllable">watch</span> <span class="syllable">the</span> <span class="syllable">fire</span><span class="syllable">works</span> <span class="text-sm font-normal opacity-75 ml-1 block mt-1">(v. phr.)</span>', zh: '看煙火' },
+            { id: 5, enText: 'red packets (n.)', enDisplay: '<span class="syllable">red</span> <span class="syllable">pack</span><span class="syllable">ets</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '紅包' },
+            { id: 6, enText: 'good luck (n.)', enDisplay: '<span class="syllable">good</span> <span class="syllable">luck</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '好運' },
+            { id: 7, enText: 'excited (adj.)', enDisplay: '<span class="syllable">ex</span><span class="syllable">cit</span><span class="syllable">ed</span> <span class="text-sm font-normal opacity-75 ml-1">(adj.)</span>', zh: '感到興奮的' },
+            { id: 8, enText: 'joyful (adj.)', enDisplay: '<span class="syllable">joy</span><span class="syllable">ful</span> <span class="text-sm font-normal opacity-75 ml-1">(adj.)</span>', zh: '喜悅的' }
+        ];
+
+        let gameTiles = [];
+        let firstSelectedTile = null;
+        let matchedPairs = 0;
+        let isProcessing = false; // 防止動畫期間點擊
+        const totalPairsNeeded = 8; // 16個方塊 = 8對
+
+        const progressText = document.getElementById('progress-text');
+        const winModal = document.getElementById('win-modal');
+
+        // 洗牌函數 (Fisher-Yates Shuffle)
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // 初始化遊戲
+        function initGame() {
+            // 隨機從題庫挑選 8 組
+            const shuffledPool = shuffle([...wordPool]);
+            const selectedWords = shuffledPool.slice(0, totalPairsNeeded);
+
+            let enArray = [];
+            let zhArray = [];
+            matchedPairs = 0;
+            firstSelectedTile = null;
+            isProcessing = false;
+            updateProgress();
+
+            // 生成中英文字塊，分別放入兩個陣列
+            selectedWords.forEach(word => {
+                enArray.push({ wordId: word.id, text: word.enText, display: word.enDisplay, type: 'en', isMatched: false });
+                zhArray.push({ wordId: word.id, text: word.zh, display: word.zh, type: 'zh', isMatched: false });
+            });
+
+            // 分別打亂英文和中文方塊的順序
+            shuffle(enArray);
+            shuffle(zhArray);
+
+            // 將兩個陣列合併成一個 gameTiles，方便統一管理索引
+            gameTiles = [...enArray, ...zhArray];
+
+            renderBoard();
+        }
+
+        // 渲染遊戲板
+        function renderBoard() {
+            const enBoard = document.getElementById('en-board');
+            const zhBoard = document.getElementById('zh-board');
+            enBoard.innerHTML = '';
+            zhBoard.innerHTML = '';
+
+            gameTiles.forEach((tile, index) => {
+                const tileEl = document.createElement('div');
+                // 基本樣式設定
+                tileEl.className = `tile type-${tile.type} flex items-center justify-center p-3 md:p-4 rounded-xl border-2 text-center font-bold shadow-sm min-h-[80px] select-none`;
+                
+                // 使用 innerHTML 來渲染帶有音節標籤的內容，並用 div 包裹避免 flexbox 干擾內部 span 排版
+                tileEl.innerHTML = `<div>${tile.display}</div>`;
+                tileEl.dataset.index = index;
+                
+                // 若字數較多，縮小字體 (以純文字屬性 text 來判斷長度)
+                if (tile.text.length > 15) {
+                    tileEl.classList.add('text-xs', 'md:text-sm');
+                } else if (tile.text.length > 10) {
+                    tileEl.classList.add('text-sm');
+                } else {
+                    tileEl.classList.add('text-base', 'md:text-lg');
+                }
+
+                // 點擊事件
+                tileEl.addEventListener('click', () => handleTileClick(index, tileEl));
+                
+                // 根據語言類別放入對應的區域
+                if (tile.type === 'en') {
+                    enBoard.appendChild(tileEl);
+                } else {
+                    zhBoard.appendChild(tileEl);
+                }
+            });
+        }
+
+        // 處理點擊邏輯
+        function handleTileClick(index, tileEl) {
+            // 防呆：動畫中、已配對、或重複點擊同一個方塊時不處理
+            if (isProcessing || gameTiles[index].isMatched || tileEl.classList.contains('selected')) {
+                // 如果點擊已經選中的方塊，則取消選中
+                if (tileEl.classList.contains('selected')) {
+                    tileEl.classList.remove('selected');
+                    firstSelectedTile = null;
+                }
+                return;
+            }
+
+            // 選中第一個方塊
+            if (!firstSelectedTile) {
+                firstSelectedTile = { index, element: tileEl, data: gameTiles[index] };
+                tileEl.classList.add('selected');
+                return;
+            }
+
+            // 選中第二個方塊，開始比對
+            const secondSelectedTile = { index, element: tileEl, data: gameTiles[index] };
+            tileEl.classList.add('selected');
+            isProcessing = true; // 鎖定點擊
+
+            // 檢查是否配對成功 (同一個單字ID，且一中一英)
+            if (firstSelectedTile.data.wordId === secondSelectedTile.data.wordId && 
+                firstSelectedTile.data.type !== secondSelectedTile.data.type) {
+                
+                // 配對成功！
+                setTimeout(() => {
+                    firstSelectedTile.element.classList.remove('selected');
+                    secondSelectedTile.element.classList.remove('selected');
+                    
+                    firstSelectedTile.element.classList.add('matched');
+                    secondSelectedTile.element.classList.add('matched');
+                    
+                    gameTiles[firstSelectedTile.index].isMatched = true;
+                    gameTiles[secondSelectedTile.index].isMatched = true;
+                    
+                    matchedPairs++;
+                    updateProgress();
+                    checkWin();
+                    
+                    // 重置狀態
+                    firstSelectedTile = null;
+                    isProcessing = false;
+                }, 300); // 給一點點時間讓玩家看到被選中
+                
+            } else {
+                // 配對失敗
+                setTimeout(() => {
+                    firstSelectedTile.element.classList.add('mismatch');
+                    secondSelectedTile.element.classList.add('mismatch');
+                    
+                    setTimeout(() => {
+                        firstSelectedTile.element.classList.remove('selected', 'mismatch');
+                        secondSelectedTile.element.classList.remove('selected', 'mismatch');
+                        firstSelectedTile = null;
+                        isProcessing = false;
+                    }, 500); // 震動動畫持續 0.5s
+                }, 200);
+            }
+        }
+
+        function updateProgress() {
+            progressText.textContent = `${matchedPairs} / ${totalPairsNeeded}`;
+        }
+
+        function checkWin() {
+            if (matchedPairs === totalPairsNeeded) {
+                setTimeout(() => {
+                    fireConfetti();
+                    winModal.classList.remove('hidden');
+                    winModal.classList.add('flex');
+                    // 添加彈出動畫
+                    winModal.querySelector('div').classList.remove('scale-95');
+                    winModal.querySelector('div').classList.add('scale-100');
+                }, 600);
+            }
+        }
+
+        function closeModalAndRestart() {
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+            winModal.querySelector('div').classList.add('scale-95');
+            winModal.querySelector('div').classList.remove('scale-100');
+            initGame();
+        }
+
+        // 放紙花特效
+        function fireConfetti() {
+            const duration = 3 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                const particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        // 啟動遊戲
+        window.onload = initGame;
+    </script>
+</body>
+</html>
