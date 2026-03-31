@@ -90,11 +90,18 @@
         <div class="text-center relative z-10 mb-8">
             <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-2 drop-shadow-sm">✨ 英語消消樂 ✨</h1>
             <p class="text-gray-500 text-sm md:text-base mb-4">點擊配對的「英文單字」與「中文意思」來消除方塊！</p>
-            <div class="flex justify-center items-center space-x-4">
-                <div class="bg-blue-50 text-blue-700 px-4 py-2 rounded-full font-bold shadow-inner">
+            <div class="flex flex-wrap justify-center items-center gap-3">
+                <!-- 難度切換 -->
+                <div class="inline-flex bg-gray-100 rounded-full p-1 shadow-inner">
+                    <button id="btn-easy" onclick="setDifficulty('easy')" class="px-4 py-1.5 rounded-full font-bold text-sm bg-white shadow-sm text-blue-600 transition-all">簡單 (有圖)</button>
+                    <button id="btn-hard" onclick="setDifficulty('hard')" class="px-4 py-1.5 rounded-full font-bold text-sm text-gray-500 hover:text-gray-700 transition-all">挑戰 (無圖)</button>
+                </div>
+                <!-- 進度 -->
+                <div class="bg-blue-50 text-blue-700 px-4 py-1.5 rounded-full font-bold shadow-inner text-sm">
                     進度: <span id="progress-text">0 / 8</span>
                 </div>
-                <button onclick="initGame()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-full font-semibold transition-colors flex items-center">
+                <!-- 重新開始 -->
+                <button onclick="initGame()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-1.5 rounded-full font-semibold transition-colors flex items-center text-sm">
                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                     重新開始
                 </button>
@@ -134,16 +141,16 @@
     </div>
 
     <script>
-        // 完整的題庫 (共 8 組)，加入英文音節與詞性標籤的 HTML 格式
+        // 完整的題庫 (共 8 組)，加入英文音節與詞性標籤及對應的圖片URL
         const wordPool = [
-            { id: 1, enText: 'celebrate (v.)', enDisplay: '<span class="syllable">cel</span><span class="syllable">e</span><span class="syllable">brate</span> <span class="text-sm font-normal opacity-75 ml-1">(v.)</span>', zh: '慶祝' },
-            { id: 2, enText: 'decorate (v.)', enDisplay: '<span class="syllable">dec</span><span class="syllable">o</span><span class="syllable">rate</span> <span class="text-sm font-normal opacity-75 ml-1">(v.)</span>', zh: '裝飾' },
-            { id: 3, enText: 'family gathering (n.)', enDisplay: '<span class="syllable">fam</span><span class="syllable">i</span><span class="syllable">ly</span> <span class="syllable">gath</span><span class="syllable">er</span><span class="syllable">ing</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '家庭聚會' },
-            { id: 4, enText: 'watch the fireworks (v. phr.)', enDisplay: '<span class="syllable">watch</span> <span class="syllable">the</span> <span class="syllable">fire</span><span class="syllable">works</span> <span class="text-sm font-normal opacity-75 ml-1 block mt-1">(v. phr.)</span>', zh: '看煙火' },
-            { id: 5, enText: 'red packets (n.)', enDisplay: '<span class="syllable">red</span> <span class="syllable">pack</span><span class="syllable">ets</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '紅包' },
-            { id: 6, enText: 'good luck (n.)', enDisplay: '<span class="syllable">good</span> <span class="syllable">luck</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '好運' },
-            { id: 7, enText: 'excited (adj.)', enDisplay: '<span class="syllable">ex</span><span class="syllable">cit</span><span class="syllable">ed</span> <span class="text-sm font-normal opacity-75 ml-1">(adj.)</span>', zh: '感到興奮的' },
-            { id: 8, enText: 'joyful (adj.)', enDisplay: '<span class="syllable">joy</span><span class="syllable">ful</span> <span class="text-sm font-normal opacity-75 ml-1">(adj.)</span>', zh: '喜悅的' }
+            { id: 1, enText: 'celebrate (v.)', enDisplay: '<span class="syllable">cel</span><span class="syllable">e</span><span class="syllable">brate</span> <span class="text-sm font-normal opacity-75 ml-1">(v.)</span>', zh: '慶祝', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f389.svg' },
+            { id: 2, enText: 'decorate (v.)', enDisplay: '<span class="syllable">dec</span><span class="syllable">o</span><span class="syllable">rate</span> <span class="text-sm font-normal opacity-75 ml-1">(v.)</span>', zh: '裝飾', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f388.svg' },
+            { id: 3, enText: 'family gathering (n.)', enDisplay: '<span class="syllable">fam</span><span class="syllable">i</span><span class="syllable">ly</span> <span class="syllable">gath</span><span class="syllable">er</span><span class="syllable">ing</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '家庭聚會', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f46a.svg' },
+            { id: 4, enText: 'watch the fireworks (v. phr.)', enDisplay: '<span class="syllable">watch</span> <span class="syllable">the</span> <span class="syllable">fire</span><span class="syllable">works</span> <span class="text-sm font-normal opacity-75 ml-1 block mt-1">(v. phr.)</span>', zh: '看煙火', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f386.svg' },
+            { id: 5, enText: 'red packets (n.)', enDisplay: '<span class="syllable">red</span> <span class="syllable">pack</span><span class="syllable">ets</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '紅包', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f9e7.svg' },
+            { id: 6, enText: 'good luck (n.)', enDisplay: '<span class="syllable">good</span> <span class="syllable">luck</span> <span class="text-sm font-normal opacity-75 ml-1">(n.)</span>', zh: '好運', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f340.svg' },
+            { id: 7, enText: 'excited (adj.)', enDisplay: '<span class="syllable">ex</span><span class="syllable">cit</span><span class="syllable">ed</span> <span class="text-sm font-normal opacity-75 ml-1">(adj.)</span>', zh: '感到興奮的', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f929.svg' },
+            { id: 8, enText: 'joyful (adj.)', enDisplay: '<span class="syllable">joy</span><span class="syllable">ful</span> <span class="text-sm font-normal opacity-75 ml-1">(adj.)</span>', zh: '喜悅的', image: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/1f604.svg' }
         ];
 
         let gameTiles = [];
@@ -151,6 +158,7 @@
         let matchedPairs = 0;
         let isProcessing = false; // 防止動畫期間點擊
         const totalPairsNeeded = 8; // 16個方塊 = 8對
+        let currentDifficulty = 'easy'; // 'easy' (有圖) 或 'hard' (無圖)
 
         const progressText = document.getElementById('progress-text');
         const winModal = document.getElementById('win-modal');
@@ -179,9 +187,9 @@
             isProcessing = false;
             updateProgress();
 
-            // 生成中英文字塊，分別放入兩個陣列
+            // 生成中英文字塊，分別放入兩個陣列 (英文陣列多帶入 image)
             selectedWords.forEach(word => {
-                enArray.push({ wordId: word.id, text: word.enText, display: word.enDisplay, type: 'en', isMatched: false });
+                enArray.push({ wordId: word.id, text: word.enText, display: word.enDisplay, image: word.image, type: 'en', isMatched: false });
                 zhArray.push({ wordId: word.id, text: word.zh, display: word.zh, type: 'zh', isMatched: false });
             });
 
@@ -204,11 +212,26 @@
 
             gameTiles.forEach((tile, index) => {
                 const tileEl = document.createElement('div');
-                // 基本樣式設定
-                tileEl.className = `tile type-${tile.type} flex items-center justify-center p-3 md:p-4 rounded-xl border-2 text-center font-bold shadow-sm min-h-[80px] select-none`;
+                // 基本樣式設定，改為 flex-col 垂直排列。如果是挑戰模式，可稍微降低最小高度
+                const minHeightClass = currentDifficulty === 'easy' ? 'min-h-[110px] md:min-h-[130px]' : 'min-h-[80px] md:min-h-[100px]';
+                tileEl.className = `tile type-${tile.type} flex flex-col items-center justify-center p-3 md:p-4 rounded-xl border-2 text-center font-bold shadow-sm ${minHeightClass} select-none gap-2`;
                 
-                // 使用 innerHTML 來渲染帶有音節標籤的內容，並用 div 包裹避免 flexbox 干擾內部 span 排版
-                tileEl.innerHTML = `<div>${tile.display}</div>`;
+                // 根據語言類別與難度渲染不同內容
+                if (tile.type === 'en') {
+                    if (currentDifficulty === 'easy') {
+                        // 簡單模式：顯示圖片
+                        tileEl.innerHTML = `
+                            <div>${tile.display}</div>
+                            <img src="${tile.image}" alt="icon" class="w-10 h-10 md:w-12 md:h-12 object-contain pointer-events-none drop-shadow-sm">
+                        `;
+                    } else {
+                        // 挑戰模式：隱藏圖片
+                        tileEl.innerHTML = `<div>${tile.display}</div>`;
+                    }
+                } else {
+                    tileEl.innerHTML = `<div>${tile.display}</div>`;
+                }
+                
                 tileEl.dataset.index = index;
                 
                 // 若字數較多，縮小字體 (以純文字屬性 text 來判斷長度)
@@ -242,6 +265,13 @@
                     firstSelectedTile = null;
                 }
                 return;
+            }
+
+            // 選中方塊時，如果是英文卡片，就觸發發音
+            if (gameTiles[index].type === 'en') {
+                // 利用正則表達式移除詞性標註 (例如 " (v.)")，確保只讀出單字本身
+                const textToSpeak = gameTiles[index].text.replace(/\s*\(.*?\)/g, '');
+                speakWord(textToSpeak);
             }
 
             // 選中第一個方塊
@@ -321,6 +351,17 @@
             initGame();
         }
 
+        // 語音朗讀功能 (Text-to-Speech)
+        function speakWord(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // 中斷前一個發音，確保連續點擊時反應即時
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US'; // 設定為美式英文
+                utterance.rate = 0.85;    // 語速稍微放慢 (預設為 1)，讓學生聽得更清楚
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
         // 放紙花特效
         function fireConfetti() {
             const duration = 3 * 1000;
@@ -342,6 +383,27 @@
                 confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
                 confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
             }, 250);
+        }
+
+        // 設定難度
+        function setDifficulty(level) {
+            if (currentDifficulty === level) return;
+            currentDifficulty = level;
+            
+            // 更新按鈕樣式
+            const btnEasy = document.getElementById('btn-easy');
+            const btnHard = document.getElementById('btn-hard');
+            
+            if (level === 'easy') {
+                btnEasy.className = "px-4 py-1.5 rounded-full font-bold text-sm bg-white shadow-sm text-blue-600 transition-all";
+                btnHard.className = "px-4 py-1.5 rounded-full font-bold text-sm text-gray-500 hover:text-gray-700 transition-all";
+            } else {
+                btnHard.className = "px-4 py-1.5 rounded-full font-bold text-sm bg-white shadow-sm text-purple-600 transition-all";
+                btnEasy.className = "px-4 py-1.5 rounded-full font-bold text-sm text-gray-500 hover:text-gray-700 transition-all";
+            }
+            
+            // 切換難度後自動重新開始遊戲
+            initGame();
         }
 
         // 啟動遊戲
